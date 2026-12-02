@@ -1,0 +1,30 @@
+# Core API
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.27,<1.0
+pydantic>=2.6,<3.0
+pydantic-settings>=2.2,<3.0
+httpx>=0.27,<1.0
+
+# Screen capture and image processing
+mss>=9.0,<11.0
+Pillow>=10.0,<13.0
+opencv-python-headless>=4.9,<5.0
+
+# Windows input (używamy natywnego Win32 SendInput przez ctypes — brak ciężkich zależności)
+# pyautogui jest opcjonalny (fallback): pyautogui>=0.9.54
+
+# OCR — Windows Media.Ocr przez oficjalne powiązania WinRT
+winsdk>=1.0.0b10; sys_platform == "win32"
+# pytesseract>=0.3.10 (alternatywa; wymaga zewnętrznego binarium Tesseract)
+
+# OmniComputer Bridge — oficjalny SDK MCP (Streamable HTTP)
+mcp>=1.28,<2.0
+
+# Browser automation — opcjonalne (instaluj tylko gdy potrzebujesz)
+# playwright>=1.44,<2.0
+
+# AI backend — opcjonalny, tylko na procesorze (Intel Iris Xe / OpenVINO)
+# openvino>=2024.0
+
+# Tests
+pytest>=8.0,<10.0

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniComputer AI — Panel kontrolny</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+  <!-- EKRAN LOGOWANIA TOKENEM -->
+  <div id="login" class="login-screen">
+    <div class="login-card">
+      <div class="logo-mark">◉</div>
+      <h1>OmniComputer AI</h1>
+      <p class="subtitle">Lokalny agent komputerowy · Windows 11</p>
+      <p class="hint">Wpisz token API wyświetlony w konsoli serwera<br>(lub z pliku <code>data/api_token.txt</code>).</p>
+      <input id="token-input" type="password" placeholder="Token API" autocomplete="off" spellcheck="false">
+      <button id="login-btn" class="btn primary wide">Połącz z agentem</button>
+      <p id="login-error" class="error"></p>
+      <div class="login-foot">🔒 Tylko 127.0.0.1 · żadnych danych do zewnętrznych usług</div>
+    </div>
+  </div>
+
+  <!-- GŁÓWNY PANEL -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-mark small">◉</span>
+        <div><strong>OmniComputer AI</strong><span class="brand-sub">lokalny agent · v0.1.0</span></div>
+      </div>
+      <div class="top-status">
+        <span id="pill-connection" class="pill">○ Połączenie</span>
+        <span id="pill-agent" class="pill">○ Agent</span>
+        <span id="pill-input" class="pill">○ Mysz/Klawiatura</span>
+        <span id="pill-emergency" class="pill hidden">🛑 EMERGENCY STOP</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-start" class="btn success">▶ Start Agent</button>
+        <button id="btn-stop" class="btn">■ Stop Agent</button>
+        <button id="btn-emergency" class="btn danger">🛑 Emergency Stop</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEWA: CHAT I ZADANIA -->
+      <aside class="panel left-col">
+        <section class="card chat-card">
+          <div class="card-head"><h2>💬 Chat AI</h2><span id="chat-mode" class="tag">planner lokalny</span></div>
+          <div id="chat-messages" class="chat-messages">
+            <div class="msg assistant">Witaj. Agenta uruchomisz przyciskiem <b>Start Agent</b>. Następnie włącz mysz i klawiaturę w Uprawnieniach. Polecenia: „uruchom notatnik”, „zrób screenshot”, „przeczytaj ekran”.</div>
+          </div>
+          <div class="chat-input-row">
+            <input id="chat-input" placeholder="Napisz polecenie…" autocomplete="off">
+            <button id="chat-send" class="btn primary">Wyślij</button>
+          </div>
+        </section>
+        <section class="card tasks-card">
+          <div class="card-head"><h2>📋 Aktywne zadania</h2><button id="tasks-refresh" class="btn tiny">↻</button></div>
+          <div id="task-list" class="task-list"><p class="muted">Brak zadań.</p></div>
+        </section>
+      </aside>
+
+      <!-- ŚRODEK: EKRAN I ZAKŁADKI -->
+      <main class="panel center-col">
+        <div class="tabs">
+          <button class="tab active" data-tab="screen">🖥️ Ekran</button>
+          <button class="tab" data-tab="console">🛠️ Konsola</button>
+          <button class="tab" data-tab="permissions">🔐 Uprawnienia</button>
+          <button class="tab" data-tab="files">📁 Pliki</button>
+          <button class="tab" data-tab="memory">🧠 Pamięć</button>
+          <button class="tab" data-tab="settings">⚙️ Ustawienia</button>
+        </div>
+
+        <section id="tab-screen" class="tab-content active">
+          <div id="approval-banner" class="approval-banner hidden">
+            <div><strong>Wymagane zatwierdzenie:</strong> <span id="approval-text"></span></div>
+            <div class="row">
+              <button id="approval-approve" class="btn success">Zatwierdź</button>
+              <button id="approval-reject" class="btn danger">Odrzuć</button>
+            </div>
+          </div>
+          <div class="screen-toolbar">
+            <button id="btn-refresh-screen" class="btn">↻ Odśwież ekran</button>
+            <button id="btn-read-screen" class="btn">👁️ Odczytaj tekst ekranu</button>
+            <button id="btn-move" class="btn">➕ Przesuń mysz</button>
+            <label class="toggle-inline"><input id="click-confirm" type="checkbox" checked> Potwierdzaj kliknięcia</label>
+            <span id="screen-meta" class="muted small">—</span>
+          </div>
+          <div class="screen-frame" id="screen-frame">
+            <img id="screen-image" alt="Podgląd ekranu — brak zrzutu">
+            <div id="screen-placeholder" class="screen-placeholder">Kliknij „Odśwież ekran”, aby zobaczyć pulpit</div>
+          </div>
+          <div class="screen-readout">
+            <div class="card-head"><h3>Wynik OCR / analizy</h3><button id="clear-readout" class="btn tiny">Wyczyść</button></div>
+            <pre id="screen-readout-text">Brak danych.</pre>
+          </div>
+        </section>
+
+        <section id="tab-console" class="tab-content">
+          <div class="console-head">
+            <h3>Dziennik zdarzeń na żywo</h3>
+            <div class="row"><button id="console-refresh" class="btn tiny">↻ Logi pliku</button><button id="console-clear" class="btn tiny">Wyczyść widok</button></div>
+          </div>
+          <pre id="console" class="console"></pre>
+        </section>
+
+        <section id="tab-permissions" class="tab-content">
+          <div class="perm-grid">
+            <div class="perm-card">
+              <h3>Sterowanie</h3>
+              <label class="switch-row"><span>Mysz i klawiatura</span><input type="checkbox" id="perm-input"><span class="switch"></span></label>
+              <label class="switch-row"><span>Przeglądarka (Playwright)</span><input type="checkbox" id="perm-browser"><span class="switch"></span></label>
+              <label class="switch-row"><span>Agent uruchomiony</span><input type="checkbox" id="perm-agent"><span class="switch"></span></label>
+              <p class="hint small">Domyślnie wyłączone. Każda zmiana jest zapisywana w audycie.</p>
+            </div>
+            <div class="perm-card">
+              <h3>Allowlista aplikacji</h3>
+              <div id="allowlist" class="allowlist"></div>
+            </div>
+            <div class="perm-card">
+              <h3>Oczekujące zatwierdzenia</h3>
+              <div id="pending-list" class="pending-list"><p class="muted">Brak oczekujących.</p></div>
+              <button id="verify-audit" class="btn tiny">Sprawdź integralność dziennika</button>
+              <span id="audit-verify-result" class="small"></span>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-files" class="tab-content">
+          <div class="file-toolbar">
+            <input id="file-path" value="." placeholder="Katalog (w workspace)">
+            <button id="file-refresh" class="btn">↻ Odśwież</button>
+            <button id="file-new" class="btn">Nowy folder</button>
+          </div>
+          <div id="file-list" class="file-list"></div>
+          <div class="file-editor">
+            <input id="write-path" placeholder="nazwa-pliku.txt">
+            <input id="write-content" placeholder="Treść pliku">
+            <button id="write-save" class="btn primary">Zapisz plik</button>
+          </div>
+          <pre id="file-view" class="file-view">Wybierz plik z listy, aby go odczytać.</pre>
+        </section>
+
+        <section id="tab-memory" class="tab-content">
+          <div class="console-head"><h3>Pamięć zadań</h3><button id="memory-refresh" class="btn tiny">↻ Odśwież</button></div>
+          <div id="memory-list" class="task-list"></div>
+        </section>
+
+        <section id="tab-settings" class="tab-content">
+          <div class="perm-grid">
+            <div class="perm-card">
+              <h3>Połączenie</h3>
+              <div id="system-info" class="kv"></div>
+            </div>
+            <div class="perm-card">
+              <h3>Token API</h3>
+              <p class="hint small">Token jest lokalny. Przechowuj go w bezpiecznym miejscu; nie udostępniaj nikomu.</p>
+              <div class="row"><input id="token-display" type="password" readonly><button id="token-copy" class="btn tiny">Kopiuj</button><button id="token-toggle" class="btn tiny">Pokaż</button></div>
+            </div>
+            <div class="perm-card">
+              <h3>Bezpieczeństwo</h3>
+              <ul class="plain-list">
+                <li>API nasłuchuje tylko na 127.0.0.1</li>
+                <li>Wymagany token przy każdym żądaniu</li>
+                <li>Mysz/klawiatura wymagają aktywacji</li>
+                <li>Aplikacje tylko z allowlisty</li>
+                <li>Operacje destrukcyjne wymagają potwierdzenia</li>
+                <li>Emergency Stop: Ctrl+Alt+Shift+O</li>
+                <li>Screenshoty pozostają lokalne</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- PRAWA: HISTORIA I SZYBKIE USTAWIENIA -->
+      <aside class="panel right-col">
+        <section class="card activity-card">
+          <div class="card-head"><h2>🕘 Historia działań</h2><button id="audit-refresh" class="btn tiny">↻</button></div>
+          <div id="activity-list" class="activity-list"><p class="muted">Brak wpisów.</p></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>⚡ Szybkie akcje</h2></div>
+          <div class="quick-grid">
+            <button class="btn quick" data-quick="uruchom notatnik">📝 Notatnik</button>
+            <button class="btn quick" data-quick="otwórz kalkulator">🧮 Kalkulator</button>
+            <button class="btn quick" data-quick="zrób screenshot">📸 Screenshot</button>
+            <button class="btn quick" data-quick="przeczytaj ekran">👁️ OCR ekranu</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL POTWIERDZENIA -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="modal-title">Potwierdzenie</h3>
+      <p id="modal-message"></p>
+      <div class="row end"><button id="modal-cancel" class="btn">Anuluj</button><button id="modal-ok" class="btn primary">OK</button></div>
+    </div>
+  </div>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>
